@@ -83,7 +83,7 @@ function stats(d) {
   d = d || S.data || {};
   var classes = (d.classes || []).map(function (c) { return { name: c.name, laps: c.laps, color: col(c.color) }; });
   var st = standings(classes, d.schoolGoal);
-  return { cl: st.list, total: st.total, max: st.max, goal: st.goal, pct: st.pct, online: !!(d.seenAt && Date.now() - d.seenAt < 75000) };
+  return { cl: st.list, total: st.total, max: st.max, goal: st.goal, pct: st.pct, realPct: st.realPct, online: !!(d.seenAt && Date.now() - d.seenAt < 75000) };
 }
 
 function chip() {
@@ -205,8 +205,8 @@ function viewPreview() {
     '<div class="grid grid-cols-2 gap-4 mb-4">' +
     '<div class="' + C.card + ' p-5"><p class="' + C.label + ' mb-1">Totaal rondes</p><p class="text-4xl font-black tabular-nums text-slate-900 dark:text-white">' + st.total + '</p></div>' +
     '<div class="' + C.card + ' p-5"><p class="' + C.label + ' mb-1">School doel</p>' +
-    (st.goal ? '<p class="text-4xl font-black tabular-nums text-slate-900 dark:text-white">' + st.pct + '<span class="text-xl text-slate-400">%</span></p>' +
-      '<div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden mt-2"><div class="bar h-full bg-blue-500 rounded-full" style="width:' + st.pct + '%"></div></div>' +
+    (st.goal ? '<p class="text-4xl font-black tabular-nums text-slate-900 dark:text-white">' + st.realPct + '<span class="text-xl text-slate-400">%</span></p>' +
+      '<div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden mt-2"><div class="bar h-full bg-blue-500 rounded-full' + (st.realPct > 100 ? ' goal-over' : '') + '" style="width:' + st.pct + '%"></div></div>' +
       '<p class="text-xs text-slate-400 font-medium mt-1 tabular-nums">' + st.total + ' / ' + st.goal + '</p>'
       : '<p class="text-sm font-medium text-slate-400 dark:text-slate-600 italic mt-3">Geen ingesteld</p>') +
     '</div></div>' +
@@ -345,8 +345,8 @@ function boardHtml(st, live, animate) {
     (live ? '<span class="w-[1vh] h-[1vh] rounded-full bg-red-500 animate-pulse"></span>Live stand' : 'Eindstand') + '</p>' +
     '<h2 class="text-[6vh] font-black text-slate-900 dark:text-white leading-tight">Sponsorloop</h2></div>' +
     '<div class="flex items-end gap-[3vw]">' +
-    (st.goal ? '<div class="w-[22vw]"><div class="flex justify-between text-[1.8vh] font-bold text-slate-500 dark:text-slate-400 mb-[.8vh]"><span>School doel ' + st.goal + '</span><span id="bdPct" class="tabular-nums">' + st.pct + '%</span></div>' +
-      '<div class="w-full bg-slate-200/70 dark:bg-slate-700/70 h-[1.6vh] rounded-full overflow-hidden"><div id="bdGoal" class="bar h-full bg-blue-500 rounded-full" style="width:' + st.pct + '%"></div></div></div>' : '') +
+    (st.goal ? '<div class="w-[22vw]"><div class="flex justify-between text-[1.8vh] font-bold text-slate-500 dark:text-slate-400 mb-[.8vh]"><span>School doel ' + st.goal + '</span><span id="bdPct" class="tabular-nums">' + st.realPct + '%</span></div>' +
+      '<div class="w-full bg-slate-200/70 dark:bg-slate-700/70 h-[1.6vh] rounded-full overflow-hidden"><div id="bdGoal" class="bar h-full bg-blue-500 rounded-full' + (st.realPct > 100 ? ' goal-over' : '') + '" style="width:' + st.pct + '%"></div></div></div>' : '') +
     '<div class="text-right"><p class="uppercase tracking-widest font-extrabold text-[1.5vh] text-slate-400">Totaal rondes</p><p id="bdTotal" class="text-[8vh] font-black tabular-nums text-blue-600 dark:text-blue-400 leading-none">' + st.total + '</p></div>' +
     '</div></div>' +
     '<div id="bdGrid" data-cols="' + L.cols + '" data-goal="' + (st.goal || '') + '" class="flex-1 grid content-center gap-[1.6vh] gap-x-[1.4vw]" style="grid-template-columns:repeat(' + L.cols + ',minmax(0,1fr))">' + cards + '</div>' +
@@ -398,8 +398,8 @@ function updateLive() {
   });
   var tot = document.getElementById('bdTotal');
   if (tot && tot.textContent !== String(st.total)) { tot.textContent = st.total; bumpEl(tot); }
-  var g = document.getElementById('bdGoal'); if (g) g.style.width = st.pct + '%';
-  var pc = document.getElementById('bdPct'); if (pc) pc.textContent = st.pct + '%';
+  var g = document.getElementById('bdGoal'); if (g) { g.style.width = st.pct + '%'; g.classList.toggle('goal-over', st.realPct > 100); }
+  var pc = document.getElementById('bdPct'); if (pc) pc.textContent = st.realPct + '%';
 }
 function startLive() {
   S.view = 'live';

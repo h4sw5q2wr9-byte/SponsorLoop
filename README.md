@@ -28,6 +28,10 @@ backup (Beheer → Data & Beheer → Exporteren). Een klassenlijst staat in [`te
   één keer; dubbele codes worden geweigerd (ook door de regels). Elke code krijgt een vaste embed-code van 5 tekens.
 - Per code zie je: live of niet, totaal rondes, doel, de stand per klas, en knoppen voor embed kopiëren,
   stream-pagina, naam wijzigen, telapparaat loskoppelen en verwijderen.
+- Tabblad **Alle Live Sync**: elke Live Sync die zonder Beheer-code draait. **Maak Beheer-code** zet hem om: de
+  embed-code blijft hetzelfde en het apparaat telt gewoon door. Ook verwijderen kan hier.
+- De pagina ververst de gegevens elke 5 s (*Automatisch bijgewerkt*) en herlaadt zichzelf bij een nieuwe versie
+  (`version.json`).
 
 In de tracker: Live Sync → **Code invullen** (kleine tekst onder de knoppen). Vul een code uit Beheer in.
 - De tracker telt dan op de vaste embed-code; de stand wordt hooguit elke 10 s bewaard (`events/<sleutel>/data`).
@@ -57,6 +61,9 @@ breedte aan (telefoon en desktop). Zie ook pagina 9 van de handleiding.
   style="display:block;width:100%;max-width:900px;height:640px;margin:0 auto;border:0;border-radius:16px"></iframe>
 ```
 Opties: `&theme=dark` (donker) of `&bg=transparent` (doorzichtige achtergrond).
+Het schooldoel toont het echte percentage (bijv. 146%); boven 100% blijft de balk vol met een zachte gloed.
+De klas die net rondes kreeg, krijgt een gloed en een kort *+N*. Staat die klas buiten beeld, dan verschijnt hij
+onderaan als vastgezette regel. Na 6 s zonder nieuwe rondes vervaagt dat weer.
 **Tip:** met een code uit Beheer blijft de embed-code altijd hetzelfde (kopieer hem in Beheer). Zonder code moet de
 embed na een nieuwe Live Sync-code opnieuw gekopieerd worden. Een ongeldige code (bijv. `JOUWCODE`) geeft *"nog niet gekoppeld"*.
 

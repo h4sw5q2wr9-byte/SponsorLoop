@@ -14,8 +14,9 @@ export function standings(classes = [], rawGoal = null) {
   list.forEach((c) => { c.rank = 1 + list.filter((o) => o.laps > c.laps).length; });
   const total = list.reduce((s, c) => s + c.laps, 0);
   const max = Math.max(1, list.length ? list[0].laps : 0);
-  const pct = goal ? Math.min(100, Math.round((total / goal) * 100)) : null;
-  return { list, total, max, goal: goal || null, pct };
+  const pct = goal ? Math.min(100, Math.round((total / goal) * 100)) : null; // voor balken (max 100)
+  const realPct = goal ? Math.round((total / goal) * 100) : null; // echte percentage (kan boven 100)
+  return { list, total, max, goal: goal || null, pct, realPct };
 }
 
 export const totalLaps = (classes) => classes.reduce((s, c) => s + (Number(c.laps) || 0), 0);

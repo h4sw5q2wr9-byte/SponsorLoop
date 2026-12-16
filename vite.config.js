@@ -13,6 +13,13 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    // version.json: Beheer ziet hieraan dat er een nieuwe versie online staat
+    {
+      name: 'version-json',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ v: (process.env.GITHUB_SHA || 'dev').slice(0, 7) }) });
+      },
+    },
     // Oudere browsers (bijv. de ingebouwde browser van Samsung-tv's) krijgen
     // een omgezette versie met polyfills, zodat de site daar ook werkt.
     legacy({

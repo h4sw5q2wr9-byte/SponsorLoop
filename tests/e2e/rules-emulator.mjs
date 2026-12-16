@@ -47,7 +47,12 @@ await t('Beheerder ziet koppelingen', req('GET', 'links', ADM), true);
 await t('Beheerder past naam aan', req('PUT', `events/${KEY}/name`, ADM, 'Sponsorloop 2026'), true);
 await t('Code zelf wijzigen kan niet', req('PUT', `events/${KEY}/code`, ADM, 'ANDERS'), false);
 await t('publicCode wijzigen kan niet', req('PUT', `events/${KEY}/publicCode`, ADM, 'ZZZZZ'), false);
-await t('Koppeling aan live code van een ander kan niet', (async () => { await req('PUT', 'sessions/RANDQ', A, sess(A)); return req('PUT', 'links/RANDQ', ADM, KEY2); })(), false);
+await t('Beheerder ziet alle live codes', (async () => { await req('PUT', 'sessions/RANDQ', A, sess(A)); return req('GET', 'sessions', ADM); })(), true);
+await t('Beheerder zet lopende Live Sync om (A telt door)', req('PATCH', '', ADM, { [`events/${KEY3}`]: { ...ev('OMZETTEN1', 'RANDQ'), active: A.uid, data: data(3) }, 'links/RANDQ': KEY3 }), true);
+await t('...A tikt gewoon door op RANDQ', req('PATCH', 'sessions/RANDQ', A, { 'classes/0/laps': 4, seenAt: Date.now() }), true);
+await t('...X kan RANDQ niet overnemen', req('PUT', 'sessions/RANDQ', X, sess(X)), false);
+await t('...en de koppeling niet wijzigen', req('PUT', 'links/RANDQ', ADM, KEY2), false);
+await t('...beheerder ruimt het weer op', req('PATCH', '', ADM, { [`events/${KEY3}`]: null, 'links/RANDQ': null, 'sessions/RANDQ': null }), true);
 
 console.log('--- Niet-beheerders');
 await t('X maakt geen code', req('PUT', `events/${KEY2}`, X, ev('HACKER', 'HHHHH')), false);

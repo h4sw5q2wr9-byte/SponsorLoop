@@ -65,20 +65,28 @@ export function startEmbed(app, code, params) {
         <div class="w-full bg-slate-200/70 dark:bg-slate-700/70 h-2.5 rounded-full overflow-hidden"><div id="emGoalBar" class="bar h-full bg-blue-500 rounded-full" style="width:0"></div></div>
       </div>
       <div id="emNotice" class="hidden mb-3 rounded-2xl px-4 py-3 text-sm font-semibold flex items-center gap-3"></div>
-      <ol id="emList" class="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-2 pb-6" style="-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent)"></ol>
+      <div class="relative flex-1 min-h-0 flex flex-col">
+        <ol id="emList" class="relative flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-2 pb-6 pt-2" style="-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent)"></ol>
+        <div id="emPin" class="pin pin-off absolute left-0 right-0 bottom-0 pt-5 pb-1 ${transparent ? '' : 'bg-gradient-to-t from-slate-50 via-slate-50 to-transparent dark:from-slate-900 dark:via-slate-900'}" aria-live="polite"></div>
+      </div>
       <p class="pt-2 text-[11px] font-medium text-slate-400 dark:text-slate-500 flex justify-between gap-2">
         <span id="emStatus"></span><span id="emTime"></span>
       </p>
       <div id="emOverlay" class="absolute inset-0 z-10 flex items-center justify-center p-6 bg-slate-50/70 dark:bg-slate-900/70 backdrop-blur-sm"></div>
     </main>`;
 
+  const HIT_MS = 6000; // na 6 s zonder nieuwe rondes vervaagt de markering
+  let prevLaps = null;
+  let lastSt = null;
+  const hits = {};
+  let pinName = null;
   const $ = (id) => document.getElementById(id);
   const list = $('emList');
 
   // ---------- weergave ----------
   function rowHtml(c, max) {
     const mc = c.rank <= 3 ? MEDAL[c.rank - 1] : null;
-    return `<li data-name="${esc(c.name)}" class="flex items-center gap-3 bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 rounded-2xl px-3 py-2 shadow-sm">
+    return `<li data-name="${esc(c.name)}" class="relative flex items-center gap-3 bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 rounded-2xl px-3 py-2 shadow-sm">
       <span data-r="rank" class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-black tabular-nums ${mc ? 'text-white' : 'text-slate-400 bg-slate-100 dark:bg-slate-700'}" style="${mc ? `background:${mc}` : ''}">${c.rank}</span>
       <span class="shrink-0 w-1.5 self-stretch rounded-full" style="background:${col(c.color)}"></span>
       <div class="flex-1 min-w-0">
@@ -92,20 +100,32 @@ export function startEmbed(app, code, params) {
 
   function renderBoard() {
     const st = standings((data && data.classes) || [], data && data.schoolGoal);
+    lastSt = st;
+    // Welke klassen kregen er net rondes bij? (alleen voor de weergave)
+    const changed = [];
+    if (data) {
+      if (prevLaps) st.list.forEach((c) => { const p = prevLaps[c.name]; if (p != null && c.laps > p) changed.push({ name: c.name, d: c.laps - p }); });
+      prevLaps = {};
+      st.list.forEach((c) => { prevLaps[c.name] = c.laps; });
+    }
     const total = $('emTotal');
     const shown = data ? String(st.total) : '–';
     if (total.textContent !== shown) { if (total.textContent !== '–' && data) bump(total); total.textContent = shown; }
     $('emGoal').classList.toggle('hidden', !st.goal);
     if (st.goal) {
       $('emGoalLabel').textContent = `School doel ${st.goal}`;
-      $('emPct').textContent = `${st.pct}%`;
+      const over = st.realPct > 100;
+      $('emGoalLabel').textContent = over ? `School doel ${st.goal} · gehaald!` : `School doel ${st.goal}`;
+      $('emPct').textContent = `${st.realPct}%`;
       $('emGoalBar').style.width = `${st.pct}%`;
+      $('emGoalBar').classList.toggle('goal-over', over);
     }
     const rows = {};
     Array.prototype.forEach.call(list.children, (el) => { const n = el.getAttribute('data-name'); if (n) rows[n] = el; });
     const sameSet = st.list.length && Object.keys(rows).length === st.list.length && st.list.every((c) => rows[c.name]);
     if (!sameSet) {
       list.innerHTML = st.list.map((c) => rowHtml(c, st.max)).join('');
+      applyHits(changed, st);
       return;
     }
     const first = {};
@@ -131,7 +151,72 @@ export function startEmbed(app, code, params) {
       void el.offsetWidth;
       el.style.transition = 'transform .8s cubic-bezier(.16,1,.3,1)'; el.style.transform = '';
     });
+    applyHits(changed, st);
   }
+
+  // ---------- laatste klas met nieuwe rondes: gloed, "+N" en zo nodig een vastgezette regel onderaan ----------
+  function rowEl(name) {
+    for (let i = 0; i < list.children.length; i++) if (list.children[i].getAttribute('data-name') === name) return list.children[i];
+    return null;
+  }
+  function rgba(c, a) {
+    let h = col(c).slice(1);
+    if (h.length < 6) h = h.slice(0, 3).split('').map((x) => x + x).join('');
+    const n = parseInt(h.slice(0, 6), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  function glow(el, color) { el.style.setProperty('--hit', rgba(color, 0.55)); el.classList.remove('hit-off'); el.classList.add('hit'); }
+  function popPlus(el, d, color) {
+    const p = document.createElement('span');
+    p.className = 'plus'; p.textContent = `+${d}`; p.style.background = col(color);
+    el.appendChild(p);
+    setTimeout(() => { if (p.parentNode) p.parentNode.removeChild(p); }, 1900);
+  }
+  function applyHits(changed, st) {
+    const now = Date.now();
+    const colorOf = (n) => { const c = st.list.find((x) => x.name === n); return c ? c.color : null; };
+    changed.forEach(({ name, d }) => {
+      const h = hits[name] && hits[name].until > now ? hits[name] : { total: 0 };
+      h.total += d; h.until = now + HIT_MS; hits[name] = h;
+      const el = rowEl(name);
+      if (el) { glow(el, colorOf(name)); popPlus(el, d, colorOf(name)); }
+    });
+    if (changed.length) pinName = changed.reduce((a, b) => (b.d > a.d ? b : a)).name;
+    Object.keys(hits).forEach((n) => { const el = rowEl(n); if (el && !el.classList.contains('hit')) glow(el, colorOf(n)); }); // na opnieuw opbouwen
+    updatePin();
+  }
+  function expireHits() {
+    const now = Date.now();
+    Object.keys(hits).forEach((n) => {
+      if (hits[n].until > now) return;
+      delete hits[n];
+      const el = rowEl(n);
+      if (el) { el.classList.remove('hit'); el.classList.add('hit-off'); }
+      if (pinName === n) pinName = null;
+    });
+    updatePin();
+  }
+  function updatePin() {
+    const pin = $('emPin');
+    const c = pinName && hits[pinName] && lastSt ? lastSt.list.find((x) => x.name === pinName) : null;
+    const el = c && rowEl(c.name);
+    let show = false;
+    if (el) {
+      const top = el.offsetTop - list.scrollTop;
+      show = top < 0 || top + el.offsetHeight > list.clientHeight - 28;
+    }
+    if (!show) { pin.classList.add('pin-off'); return; }
+    const mc = c.rank <= 3 ? MEDAL[c.rank - 1] : null;
+    pin.innerHTML = `<div class="flex items-center gap-3 bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 rounded-2xl px-3 py-1.5" style="box-shadow:0 0 0 2px ${rgba(c.color, 0.55)},0 8px 24px -8px ${rgba(c.color, 0.6)}">
+      <span class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-black tabular-nums ${mc ? 'text-white' : 'text-slate-400 bg-slate-100 dark:bg-slate-700'}" style="${mc ? `background:${mc}` : ''}">${c.rank}</span>
+      <span class="shrink-0 w-1.5 self-stretch rounded-full" style="background:${col(c.color)}"></span>
+      <span class="flex-1 min-w-0 truncate font-bold text-slate-800 dark:text-slate-100" style="font-size:clamp(13px,3.2vw,16px)">${esc(c.name)}</span>
+      <span class="shrink-0 text-xs font-black px-2 py-0.5 rounded-full text-white" style="background:${col(c.color)}">+${hits[pinName].total}</span>
+      <span class="shrink-0 font-black tabular-nums text-slate-900 dark:text-white" style="font-size:clamp(16px,4vw,22px)">${c.laps}</span>
+    </div>`;
+    pin.classList.remove('pin-off');
+  }
+  list.addEventListener('scroll', () => { if (pinName) updatePin(); }, { passive: true });
 
   // Melding: wat er aan de hand is en waarom
   function notice() {
@@ -217,6 +302,7 @@ export function startEmbed(app, code, params) {
     if (stop) { stop(); stop = null; }
   }
   function openConn() {
+    prevLaps = null; // na een pauze niet alle klassen tegelijk markeren
     if (stop || mode !== 'live') return;
     clearTimeout(retryTimer);
     conn = 'connecting'; renderStatus();
@@ -290,7 +376,7 @@ export function startEmbed(app, code, params) {
       evaluate();
     }).observe(app.firstElementChild);
   }
-  setInterval(() => { if (mode === 'live') renderStatus(); }, 1000); // aftellen en "Live" actueel houden
+  setInterval(() => { if (mode === 'live') renderStatus(); if (pinName || Object.keys(hits).length) expireHits(); }, 1000); // aftellen en "Live" actueel houden
 
   renderAll();
 

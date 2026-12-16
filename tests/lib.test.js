@@ -14,6 +14,13 @@ describe('standings', () => {
     expect(st.max).toBe(30);
     expect(st.pct).toBe(75);
   });
+
+  it('toont het echte percentage boven 100%, de balk blijft vol', () => {
+    const st = standings([{ name: 'A', laps: 2196 }], 1500);
+    expect(st.pct).toBe(100);
+    expect(st.realPct).toBe(146);
+    expect(standings([{ name: 'A', laps: 5 }], null).realPct).toBe(null);
+  });
   it('werkt zonder klassen of doel', () => {
     const st = standings([], null);
     expect(st).toMatchObject({ total: 0, max: 1, pct: null, list: [] });
