@@ -139,7 +139,7 @@ function embedModal() {
     '<p class="text-sm text-slate-600 dark:text-slate-300 font-medium mb-3">Plak deze code op een website (bijv. als HTML-blok). Het scorebord opent direct, zonder menu of code invullen.</p>' +
     '<textarea id="embedCode" readonly rows="5" class="w-full font-mono text-xs bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-2xl p-3 outline-none resize-none select-all">' + esc(embedCode()) + '</textarea>' +
     '<div class="bg-orange-50 dark:bg-orange-900/20 border border-orange-100 dark:border-orange-900/30 rounded-2xl p-3 my-3 text-sm font-bold text-orange-800 dark:text-orange-200">' +
-    'Tip: gebruik in de tracker een <b>eigen code</b> (Live Sync → Eigen code invullen). Dan blijft de code in deze embed altijd hetzelfde, ook op een ander apparaat.</div>' +
+    'Tip: maak een code in <b>Beheer</b> en vul hem in de tracker in (Live Sync → Code invullen). Dan blijft de code in deze embed altijd hetzelfde, ook op een ander apparaat.</div>' +
     '<button data-a="embed-copy" class="' + C.primary + ' w-full">' + I.copy + (S.embedCopied ? ' Gekopieerd!' : ' Code kopiëren') + '</button>' +
     '<a href="' + esc(embedCode().match(/src="([^"]+)"/)[1]) + '" target="_blank" rel="noopener" class="block text-center text-sm font-bold text-blue-600 dark:text-blue-400 mt-3">Voorbeeld openen</a>' +
     '</div></div>';

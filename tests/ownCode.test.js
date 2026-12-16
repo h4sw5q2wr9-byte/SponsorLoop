@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cleanOwnCode, validOwnCode, toCloud, fromCloud, totalLaps } from '../src/lib/ownCode.js';
 
-describe('eigen code', () => {
+describe('code invullen', () => {
   it('maakt de code netjes en controleert de lengte', () => {
-    expect(cleanOwnCode('tijn-test 26')).toBe('TIJNTEST26');
-    expect(validOwnCode('TIJN26')).toBe(true);
-    expect(validOwnCode('TIJN2')).toBe(false);
+    expect(cleanOwnCode('loop-test 26')).toBe('LOOPTEST26');
+    expect(validOwnCode('LOOP26')).toBe(true);
+    expect(validOwnCode('LOOP2')).toBe(false);
     expect(validOwnCode('A'.repeat(25))).toBe(false);
     expect(cleanOwnCode('A'.repeat(30))).toHaveLength(24);
   });

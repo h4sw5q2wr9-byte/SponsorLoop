@@ -90,9 +90,11 @@ The school's Samsung Frame TV showed a **blank page**: its browser is an old Chr
   script failed"). It now reloads itself once and Live Sync continues; *Opnieuw proberen* really reloads.
 - **Embed message:** an invalid code (the placeholder `JOUWCODE` on the Glazen Huis site) showed "too busy";
   it now says the scoreboard isn't linked yet.
-- **Own code (Tijn's idea):** a secret code of your own keeps the standings in Firebase and gives the embed a fixed
-  code. Another device enters the same code and carries on; one device counts at a time. Tested with 56 rule
-  checks (emulator and real Firebase) and 18 app checks with two devices.
+- **Beheer (Tijn's idea):** a separate admin page (`/beheer`) with an email + password login. Only the first account
+  becomes the admin. There you create codes (each code exists only once), see every standing live, copy the embed,
+  rename, unlink the counting device or delete. In the tracker, *Code invullen* joins such a code: the standings are
+  kept in Firebase and the embed code never changes. One device counts at a time. (An earlier version where the
+  tracker made its own codes was replaced by this.) Tested with 72 rule checks and 19 browser checks on the emulator.
 
 ### Phase 8: Documentation
 - A 9-page Dutch **PDF handbook** with screenshots, a quick start, a checklist for the day, troubleshooting and the embed.

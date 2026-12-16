@@ -34,17 +34,18 @@ describe('oude Live Sync-codes opruimen', () => {
 });
 
 import { staleEvents } from '../scripts/maintenance.mjs';
-describe('eigen codes opruimen', () => {
+describe('codes opruimen', () => {
   const now = 1_800_000_000_000, day = 24 * 60 * 60 * 1000;
-  it('slaat live standen van een eigen code over', () => {
+  it('slaat live standen van een code uit Beheer over', () => {
     const sessions = { OUD: { seenAt: now - 3 * day }, EIGEN: { seenAt: now - 3 * day } };
     expect(staleCodes(sessions, now, day, { EIGEN: 'a'.repeat(32) })).toEqual(['OUD']);
   });
-  it('ruimt eigen codes op na 14 dagen niet gebruikt', () => {
+  it('ruimt alleen resten zonder code op, na 14 dagen', () => {
     const events = {
       nieuw: { createdAt: now - 20 * day, data: { updatedAt: now - day }, publicCode: 'AAAAA' },
       oud: { createdAt: now - 20 * day, data: { updatedAt: now - 15 * day }, publicCode: 'BBBBB' },
       half: { createdAt: now - 20 * day },
+      beheer: { code: 'ABCDEF', createdAt: now - 90 * day, publicCode: 'CCCCC' },
     };
     expect(staleEvents(events, now)).toEqual([{ key: 'oud', publicCode: 'BBBBB' }, { key: 'half', publicCode: null }]);
   });

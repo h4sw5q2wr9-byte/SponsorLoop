@@ -2,17 +2,18 @@
 //  1. Meldingen uit de app (Firebase /feedback) omzetten in GitHub-issues en daarna uit Firebase verwijderen.
 //  2. Live Sync-codes opruimen die langer dan een dag niet actief zijn. Veilig: de echte gegevens staan
 //     op het tracker-apparaat; Firebase is alleen doorgeefluik. Een actieve tracker stuurt zo nodig alles opnieuw.
-//     Codes die bij een eigen code horen (links) blijven staan, zodat de embed de laatste stand blijft tonen.
-//  3. Eigen codes (events) die 14 dagen niet gebruikt zijn opruimen, met hun koppeling en live stand.
+//     Embed-codes van een code uit Beheer (links) blijven staan, zodat de embed de laatste stand blijft tonen.
+//  3. Codes uit Beheer (events) blijven staan tot de beheerder ze verwijdert. Alleen losse resten zonder code
+//     (bijv. van een eerdere versie) die 14 dagen niet gebruikt zijn, worden opgeruimd.
 import { createSign } from 'node:crypto';
 
 const DB_URL = 'https://sponsorloop-1eb58-default-rtdb.europe-west1.firebasedatabase.app';
 const MAX_PER_RUN = 10; // bescherming tegen spam
 export const MAX_AGE_MS = 24 * 60 * 60 * 1000; // codes ouder dan een dag opruimen
 
-export const EVENT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000; // eigen codes: na 14 dagen niet gebruikt opruimen
+export const EVENT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000; // resten zonder code: na 14 dagen opruimen
 
-/** Welke codes zijn verouderd? Codes van een eigen code (links) slaan we over. (puur, getest) */
+/** Welke codes zijn verouderd? Embed-codes uit Beheer (links) slaan we over. (puur, getest) */
 export function staleCodes(sessions, now = Date.now(), maxAge = MAX_AGE_MS, links = {}) {
   return Object.entries(sessions || {})
     .filter(([code]) => !(links && links[code]))
@@ -20,11 +21,12 @@ export function staleCodes(sessions, now = Date.now(), maxAge = MAX_AGE_MS, link
     .map(([code]) => code);
 }
 
-/** Welke eigen codes zijn al lang niet gebruikt? Geeft [{ key, publicCode }]. (puur, getest) */
+/** Welke resten (events zonder code uit Beheer) zijn al lang niet gebruikt? Geeft [{ key, publicCode }]. (puur, getest) */
 export function staleEvents(events, now = Date.now(), maxAge = EVENT_MAX_AGE_MS) {
   return Object.entries(events || {})
     .filter(([, e]) => {
       if (!e || typeof e !== 'object') return true;
+      if (e.code) return false; // gemaakt in Beheer: blijft staan
       const last = Math.max(Number(e.data && e.data.updatedAt) || 0, Number(e.createdAt) || 0);
       return !(last > now - maxAge);
     })
@@ -108,7 +110,7 @@ async function main() {
   }
   if (items.length > MAX_PER_RUN) console.log(`${items.length - MAX_PER_RUN} melding(en) volgen bij de volgende ronde.`);
 
-  // 3. Oude eigen codes opruimen (eerst, zodat hun live stand daarna ook als oud geldt)
+  // 3. Oude resten zonder code opruimen (eerst, zodat hun live stand daarna ook als oud geldt)
   const get = async (path) => {
     const r = await fetch(`${DB_URL}/${path}.json`, { headers: auth });
     if (!r.ok) throw new Error(`${path} ophalen mislukt: HTTP ${r.status}`);
@@ -125,8 +127,8 @@ async function main() {
       });
     });
     const del = await fetch(`${DB_URL}/.json`, { method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
-    if (!del.ok) throw new Error(`Eigen codes opruimen mislukt: HTTP ${del.status}`);
-    console.log(`${oldEvents.length} eigen code(s) opgeruimd.`);
+    if (!del.ok) throw new Error(`Oude resten opruimen mislukt: HTTP ${del.status}`);
+    console.log(`${oldEvents.length} oude rest(en) opgeruimd.`);
   }
 
   // 2. Oude Live Sync-codes opruimen

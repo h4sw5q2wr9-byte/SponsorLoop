@@ -71,6 +71,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         stream: resolve(__dirname, 'stream.html'),
+        beheer: resolve(__dirname, 'beheer/index.html'),
       },
     },
   },

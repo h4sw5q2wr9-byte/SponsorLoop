@@ -20,16 +20,22 @@ backup (Beheer → Data & Beheer → Exporteren). Een klassenlijst staat in [`te
 2. Ander scherm: open `stream.html` en vul de code in.
 3. Kies **Live stand** of **Onthulling**. Stoppen: Esc of het kruisje (verschijnt bij muisbeweging).
 
-### Eigen code (stand bewaard in Firebase, vaste embed-code)
-Live Sync → **Eigen code invullen** (kleine tekst onder de knoppen). Kies een geheime code van 6–24 letters/cijfers.
-- **Nieuw:** de stand van dit apparaat wordt onder die code in Firebase bewaard; de huidige Live Sync-code wordt de
-  vaste code voor stream-pagina en embed.
-- **Bestaat al** (ander apparaat): je kiest de stand uit Firebase of die van dit apparaat, en telt verder op dezelfde
-  embed-code. Het vorige apparaat ziet *"wordt nu op een ander apparaat gebruikt"* en kan niets meer veranderen.
-- Er telt altijd **één apparaat tegelijk** (het apparaat dat de code als laatste invulde). *Verder met &lt;code&gt;* neemt hem terug.
-- De stand wordt hooguit elke 10 s bewaard (`events/<sleutel>/data`). Na **Stop Sync** blijft de laatste stand zichtbaar in de embed.
-- De geheime code staat nergens openbaar: Firebase kent alleen een hash ervan (`src/lib/ownCode.js`). De embed bevat
-  alleen de openbare 5-letter-code. Eigen codes die 14 dagen niet gebruikt zijn, worden opgeruimd.
+### Beheer en Code invullen (stand bewaard in Firebase, vaste embed-code)
+**Beheer** (`/SponsorLoop/beheer`) is een aparte pagina met inloggen (e-mail + wachtwoord). Alleen de beheerder komt erin.
+- **Eerste keer:** *Eerste keer?* → account aanmaken. Het allereerste e-mailaccount wordt de beheerder; daarna kan
+  niemand anders dat nog worden (vastgelegd in de Firebase-regels, `admins/`).
+- **Nieuwe code:** naam (optioneel) + code van 6–24 letters/cijfers (willekeurig voorgevuld). Elke code bestaat maar
+  één keer; dubbele codes worden geweigerd (ook door de regels). Elke code krijgt een vaste embed-code van 5 tekens.
+- Per code zie je: live of niet, totaal rondes, doel, de stand per klas, en knoppen voor embed kopiëren,
+  stream-pagina, naam wijzigen, telapparaat loskoppelen en verwijderen.
+
+In de tracker: Live Sync → **Code invullen** (kleine tekst onder de knoppen). Vul een code uit Beheer in.
+- De tracker telt dan op de vaste embed-code; de stand wordt hooguit elke 10 s bewaard (`events/<sleutel>/data`).
+- Al een stand bewaard (bijv. ander apparaat)? Je kiest de stand uit Firebase of die van dit apparaat.
+- Er telt altijd **één apparaat tegelijk** (het apparaat dat de code als laatste invulde). Het vorige apparaat ziet
+  *"wordt nu op een ander apparaat gebruikt"*. Na **Stop Sync** blijft de laatste stand zichtbaar in de embed.
+- Een code invullen kan alleen als hij in Beheer is gemaakt. Firebase bewaart een hash als sleutel
+  (`src/lib/ownCode.js`); de lijst met codes is alleen voor de beheerder leesbaar.
 
 Hoe het werkt (`src/hooks/useLiveSync.js`, `src/lib/liveFeed.js`):
 - Firebase Realtime Database is alleen een **doorgeefluik**; de echte gegevens blijven op het tracker-apparaat.
@@ -51,8 +57,8 @@ breedte aan (telefoon en desktop). Zie ook pagina 9 van de handleiding.
   style="display:block;width:100%;max-width:900px;height:640px;margin:0 auto;border:0;border-radius:16px"></iframe>
 ```
 Opties: `&theme=dark` (donker) of `&bg=transparent` (doorzichtige achtergrond).
-**Tip:** met een eigen code blijft de embed-code altijd hetzelfde. Zonder eigen code moet de embed na een nieuwe
-Live Sync-code opnieuw gekopieerd worden. Een ongeldige code (bijv. `JOUWCODE`) geeft *"nog niet gekoppeld"*.
+**Tip:** met een code uit Beheer blijft de embed-code altijd hetzelfde (kopieer hem in Beheer). Zonder code moet de
+embed na een nieuwe Live Sync-code opnieuw gekopieerd worden. Een ongeldige code (bijv. `JOUWCODE`) geeft *"nog niet gekoppeld"*.
 
 Voor bezoekers:
 - Eerst een **startscherm**; pas na een klik op *Bekijk de live stand* wordt verbonden (langs scrollen kost niets).
@@ -80,18 +86,20 @@ gratis 10 GB/maand).
 ### Beveiliging
 - De tracker logt **anoniem** in (Firebase Authentication → Anonymous). Alleen de tracker die een code start, kan die
   wijzigen of verwijderen; kijkers kunnen alleen lezen. De lijst met codes is niet op te vragen.
-- **Eigen code:** alleen het apparaat dat de eigen code als laatste invulde, mag de bijbehorende live stand en de
-  bewaarde stand wijzigen; de koppeling openbare code → eigen code is niet leesbaar en niet te wijzigen.
+- **Beheer:** alleen de beheerder (eerste e-mailaccount, `admins/`) kan codes maken, bekijken, wijzigen en verwijderen.
+  Zet in Firebase *Authentication → Sign-in method → Email/Password* aan.
+- **Code invullen:** alleen het apparaat dat de code als laatste invulde, mag de bijbehorende live stand en de bewaarde
+  stand wijzigen; de koppeling embed-code → code is alleen voor de beheerder leesbaar.
 - Regels: [`docs/firebase-rules.json`](docs/firebase-rules.json) (plakken bij Realtime Database → Rules).
 - De Web API key in `src/lib/firebase.js` is niet geheim; de beveiliging zit in de regels.
-- Regels testen op de emulator: zie de kop van [`tests/e2e/rules-emulator.mjs`](tests/e2e/rules-emulator.mjs) (56 situaties).
+- Regels testen op de emulator: zie de kop van [`tests/e2e/rules-emulator.mjs`](tests/e2e/rules-emulator.mjs) (72 situaties). Beheer + Code invullen in de browser: `tests/e2e/admin-emulator.cjs`.
 
 ## Feedback en onderhoud
 - In de app (Beheer → ? → *Idee of probleem melden*, op de stream-pagina in het info-venster, en in foutmeldingen)
   kan iedereen een idee of probleem sturen. Dat komt in Firebase (`/feedback`, voor niemand leesbaar).
 - [`.github/workflows/maintenance.yml`](.github/workflows/maintenance.yml) draait **elk half uur**:
   meldingen worden **GitHub-issues** (label `idee` of `bug`) en Live Sync-codes die langer dan een dag niet actief
-  zijn worden opgeruimd (codes van een eigen code niet), en eigen codes die 14 dagen niet gebruikt zijn. Een melding wordt pas uit Firebase verwijderd als het issue gemaakt is.
+  zijn worden opgeruimd (embed-codes uit Beheer niet). Codes uit Beheer blijven staan tot je ze zelf verwijdert. Een melding wordt pas uit Firebase verwijderd als het issue gemaakt is.
 - Nodig: GitHub-secret `FIREBASE_SERVICE_ACCOUNT` (service-account JSON uit Firebase, **geheim**).
 - Issues in een openbare repo zijn openbaar; het formulier waarschuwt hiervoor.
 - GitHub pauzeert geplande taken na 60 dagen zonder wijzigingen: dan onder *Actions* weer aanzetten (meldingen blijven bewaard).

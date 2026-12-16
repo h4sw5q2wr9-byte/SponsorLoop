@@ -3,7 +3,7 @@
     "sessions": {
       "$code": {
         ".read": "$code.matches(/^[A-Z2-9]{5}$/)",
-        ".write": "auth != null && $code.matches(/^[A-Z2-9]{5}$/) && (root.child('links').child($code).exists() ? root.child('events').child(root.child('links').child($code).val()).child('active').val() === auth.uid : (!data.exists() || data.child('owner').val() === auth.uid))",
+        ".write": "(auth != null && root.child('admins').child(auth.uid).exists()) || (auth != null && $code.matches(/^[A-Z2-9]{5}$/) && (root.child('links').child($code).exists() ? root.child('events').child(root.child('links').child($code).val()).child('active').val() === auth.uid : (!data.exists() || data.child('owner').val() === auth.uid)))",
         ".validate": "newData.hasChildren(['updatedAt', 'owner'])",
         "owner": {
           ".validate": "newData.val() === auth.uid"
@@ -40,22 +40,29 @@
       }
     },
     "events": {
+      ".read": "(auth != null && root.child('admins').child(auth.uid).exists())",
       "$key": {
         ".read": "$key.matches(/^[a-f0-9]{32}$/)",
-        "active": {
-          ".write": "auth != null && $key.matches(/^[a-f0-9]{32}$/)",
-          ".validate": "newData.val() === auth.uid"
+        ".write": "(auth != null && root.child('admins').child(auth.uid).exists()) && $key.matches(/^[a-f0-9]{32}$/) && (!data.exists() || data.child('code').exists() || !newData.exists())",
+        ".validate": "newData.hasChildren(['code', 'publicCode', 'createdAt'])",
+        "code": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9]{6,24}$/) && (!data.exists() || data.val() === newData.val())"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
         },
         "publicCode": {
-          ".write": "auth != null && !data.exists() && root.child('events').child($key).child('active').val() === auth.uid",
-          ".validate": "newData.isString() && newData.val().matches(/^[A-Z2-9]{5}$/)"
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Z2-9]{5}$/) && (!data.exists() || data.val() === newData.val())"
         },
         "createdAt": {
-          ".write": "auth != null && !data.exists() && root.child('events').child($key).child('active').val() === auth.uid",
-          ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+          ".validate": "newData.isNumber() && newData.val() <= now + 60000 && (!data.exists() || data.val() === newData.val())"
+        },
+        "active": {
+          ".write": "auth != null && data.parent().child('code').exists()",
+          ".validate": "newData.val() === auth.uid"
         },
         "data": {
-          ".write": "auth != null && root.child('events').child($key).child('active').val() === auth.uid",
+          ".write": "auth != null && data.parent().child('active').val() === auth.uid",
           ".validate": "newData.hasChildren(['updatedAt'])",
           "classes": {
             "$i": {
@@ -90,9 +97,17 @@
       }
     },
     "links": {
+      ".read": "(auth != null && root.child('admins').child(auth.uid).exists())",
       "$code": {
-        ".write": "auth != null && !data.exists() && $code.matches(/^[A-Z2-9]{5}$/) && newData.isString() && root.child('events').child(newData.val()).child('active').val() === auth.uid && root.child('events').child(newData.val()).child('publicCode').val() === $code && (!root.child('sessions').child($code).exists() || root.child('sessions').child($code).child('owner').val() === auth.uid)",
+        ".write": "(auth != null && root.child('admins').child(auth.uid).exists()) && $code.matches(/^[A-Z2-9]{5}$/) && (data.exists() ? !newData.exists() : !root.child('sessions').child($code).exists())",
         ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{32}$/)"
+      }
+    },
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && !root.child('admins').exists() && auth.token.firebase.sign_in_provider === 'password'",
+        ".validate": "newData.val() === true"
       }
     },
     "feedback": {

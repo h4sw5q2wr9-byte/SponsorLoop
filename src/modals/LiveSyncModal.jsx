@@ -67,8 +67,8 @@ export default function LiveSyncModal({ open, onClose, sync, onReport, classes, 
           <div className="flex flex-col gap-3">
             {own ? (
               <>
-                <button type="button" onClick={() => start(true)} className={C.primary}><Cloud size={18} /> Verder met {own.code}</button>
-                <button type="button" onClick={() => start(false)} className={C.secondary}>Zonder eigen code starten</button>
+                <button type="button" onClick={() => start(true)} className={C.primary}><Cloud size={18} /> Verder met {own.name || own.code}</button>
+                <button type="button" onClick={() => start(false)} className={C.secondary}>Zonder code starten</button>
               </>
             ) : prevCode ? (
               <>
@@ -80,7 +80,7 @@ export default function LiveSyncModal({ open, onClose, sync, onReport, classes, 
             )}
             <a href={streamUrl()} target="_blank" rel="noopener noreferrer" className={C.secondary}><ExternalLink size={18} /> Stream-pagina</a>
           </div>
-          <button type="button" onClick={() => setOwnOpen(true)} className={smallLink}>{own ? 'Andere eigen code invullen' : 'Eigen code invullen'}</button>
+          <button type="button" onClick={() => setOwnOpen(true)} className={smallLink}>{own ? 'Andere code invullen' : 'Code invullen'}</button>
         </>
       ) : (
         <>
@@ -96,11 +96,11 @@ export default function LiveSyncModal({ open, onClose, sync, onReport, classes, 
           </div>
           {isOwn && (
             <p className="flex items-center justify-center gap-1.5 text-xs text-center font-bold text-blue-600 dark:text-blue-400 mb-1">
-              <Cloud size={14} /> Eigen code {own.code}{backupAt ? ` · bewaard ${new Date(backupAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}` : ''}
+              <Cloud size={14} /> {own.name || own.code}{backupAt ? ` · bewaard ${new Date(backupAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}` : ''}
             </p>
           )}
           <p className="text-xs text-center text-slate-400 dark:text-slate-500 font-medium mb-6">
-            {status === 'denied' && isOwn ? `Je eigen code wordt nu op een ander apparaat gebruikt. Hier verder? Tik op Stop Sync en daarna op Verder met ${own.code}.` : status === 'unavailable' ? `Live Sync is even niet beschikbaar. Tellen gaat gewoon door. Blijft dit zo? Meld het hieronder of neem contact op met ${CONTACT}.` : status === 'denied' ? 'Deze code hoort bij een ander apparaat. Stop en kies een nieuwe code.' : status === 'error' ? 'Geen verbinding, opnieuw proberen…' : `Laatste update: ${lastOkAt ? new Date(lastOkAt).toLocaleTimeString('nl-NL') : '—'}`}
+            {status === 'denied' && isOwn ? `Deze code wordt nu op een ander apparaat gebruikt. Hier verder? Tik op Stop Sync en daarna op Verder met ${own.name || own.code}.` : status === 'unavailable' ? `Live Sync is even niet beschikbaar. Tellen gaat gewoon door. Blijft dit zo? Meld het hieronder of neem contact op met ${CONTACT}.` : status === 'denied' ? 'Deze code hoort bij een ander apparaat. Stop en kies een nieuwe code.' : status === 'error' ? 'Geen verbinding, opnieuw proberen…' : `Laatste update: ${lastOkAt ? new Date(lastOkAt).toLocaleTimeString('nl-NL') : '—'}`}
           </p>
           {status === 'unavailable' && onReport && (
             <button type="button" onClick={onReport} className="w-full mb-3 text-sm font-bold text-orange-600 dark:text-orange-300 underline">Probleem melden</button>
@@ -110,7 +110,7 @@ export default function LiveSyncModal({ open, onClose, sync, onReport, classes, 
             <button type="button" onClick={copy} className={C.secondary}><Copy size={18} /> {copied ? 'Gekopieerd!' : 'Link kopiëren'}</button>
             <button type="button" onClick={stop} className={C.danger}>Stop Sync</button>
           </div>
-          {!isOwn && <button type="button" onClick={() => setOwnOpen(true)} className={smallLink}>Eigen code invullen</button>}
+          {!isOwn && <button type="button" onClick={() => setOwnOpen(true)} className={smallLink}>Code invullen</button>}
         </>
       )}
     </Modal>

@@ -11,8 +11,8 @@ const BATCH_MS = 2000; // wijzigingen 2 seconden verzamelen en dan samen verstur
 const FULL_EVERY = 10; // elke 10e hartslag (5 min) alle aantallen opnieuw sturen (zonder namen): verschillen herstellen zich
 const RETRY_UNAVAILABLE_MS = 30000; // Firebase weigert: rustig opnieuw proberen
 const FORGOTTEN_AFTER_MS = 24 * 60 * 60 * 1000; // vergeten code na een dag opruimen
-const BACKUP_MS = 10000; // eigen code: de stand hooguit elke 10 s in Firebase bewaren
-const OWN_KEY = 'sponsorloop_own_code'; // { code, key, publicCode } van de eigen code op dit apparaat
+const BACKUP_MS = 10000; // ingevulde code: de stand hooguit elke 10 s in Firebase bewaren
+const OWN_KEY = 'sponsorloop_own_code'; // { code, key, publicCode } van de code (uit Beheer) op dit apparaat
 
 const loadOwn = () => { try { const o = JSON.parse(read(OWN_KEY) || 'null'); return o && o.key && o.publicCode ? o : null; } catch { return null; } };
 
@@ -29,10 +29,10 @@ function removeCode(c) {
  */
 export function useLiveSync(classes, goal) {
   const [code, setCode] = useState(null);
-  const [own, setOwn] = useState(loadOwn); // eigen code op dit apparaat (of null)
+  const [own, setOwn] = useState(loadOwn); // ingevulde code op dit apparaat (of null)
   const [backupAt, setBackupAt] = useState(0); // laatste keer dat de stand in Firebase bewaard is
   const [prevCode, setPrevCode] = useState(() => {
-    // Code van meer dan een dag geleden die nooit gestopt is? Stil opruimen (niet bij een eigen code).
+    // Code van meer dan een dag geleden die nooit gestopt is? Stil opruimen (niet bij een ingevulde code).
     const old = read(KEYS.liveCode);
     const seen = Number(read(KEYS.liveSeen)) || 0;
     const o = loadOwn();
@@ -132,7 +132,7 @@ export function useLiveSync(classes, goal) {
     return () => clearInterval(t);
   }, [code, send]);
 
-  // ---------- eigen code: de stand ook bewaren in Firebase ----------
+  // ---------- ingevulde code: de stand ook bewaren in Firebase ----------
   const backupTimer = useRef(null);
   const lastBackup = useRef(''); // wat er al bewaard is (om niet onnodig te sturen)
   const backup = useCallback(async () => {
@@ -161,8 +161,8 @@ export function useLiveSync(classes, goal) {
   useEffect(() => () => clearTimeout(backupTimer.current), []);
 
   /**
-   * start(false) = nieuwe code, start(true) = verder met de vorige code (of de eigen code),
-   * start(false, own) = beginnen met een eigen code die net is ingevuld (en al is opgehaald/aangemaakt).
+   * start(false) = nieuwe code, start(true) = verder met de vorige code (of de ingevulde code),
+   * start(false, own) = beginnen met een code die net is ingevuld (en al is opgehaald).
    */
   const start = useCallback(async (reuse = false, newOwn = null) => {
     const o = newOwn || (reuse ? own : null);
@@ -179,7 +179,7 @@ export function useLiveSync(classes, goal) {
     setPrevCode(c);
     setStatus('sending');
     if (o && !newOwn) {
-      // Verder met de eigen code: dit apparaat wordt (weer) het apparaat dat telt
+      // Verder met de ingevulde code: dit apparaat wordt (weer) het apparaat dat telt
       try { await claim(o.key, await getAuth()); } catch { /* dan volgt vanzelf een melding */ }
     }
     setCode(c);
@@ -191,7 +191,7 @@ export function useLiveSync(classes, goal) {
 
   const stop = useCallback(() => {
     clearTimeout(retry.current);
-    if (own && code === own.publicCode) backup(); // eigen code: laatste stand bewaren; de embed blijft hem tonen
+    if (own && code === own.publicCode) backup(); // ingevulde code: laatste stand bewaren; de embed blijft hem tonen
     else if (code) removeCode(code);
     write(KEYS.liveCode, null);
     write(KEYS.liveSeen, null);
@@ -201,7 +201,7 @@ export function useLiveSync(classes, goal) {
     markLive(false);
   }, [code, own, backup]);
 
-  /** Eigen code op dit apparaat vergeten (de gegevens in Firebase blijven bestaan). */
+  /** Ingevulde code op dit apparaat vergeten (de gegevens in Firebase blijven bestaan). */
   const forgetOwn = useCallback(() => { setOwn(null); write(OWN_KEY, null); }, []);
 
   return { code, prevCode, status, lastOkAt, start, stop, own, backupAt, forgetOwn };
