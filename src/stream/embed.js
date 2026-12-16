@@ -16,6 +16,7 @@ const PAUSE_AFTER_OFFSCREEN_MS = 30000; // uit beeld gescrold: na 30 s sluiten
 const RETRY_STEPS_MS = [15000, 30000, 60000];
 const TRACKER_IDLE_MS = 75000;          // geen hartslag van de tracker: "niet actief"
 const MEDAL = ['#f59e0b', '#94a3b8', '#d97706'];
+const VALID_CODE = /^[A-Z2-9]{5}$/; // zelfde als de Firebase-regels
 
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const col = (c) => (/^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#3b82f6');
@@ -36,7 +37,7 @@ export function startEmbed(app, code, params) {
 
   // ---- toestand ----
   let data = null;          // laatste stand
-  let mode = 'start';       // start | live | paused | timeout
+  let mode = VALID_CODE.test(code) ? 'start' : 'invalid'; // start | live | paused | timeout | invalid
   let conn = 'idle';        // idle | connecting | ok | error | unavailable | waiting
   let stop = null;          // sluit de verbinding
   let lastChange = 0;
@@ -186,7 +187,17 @@ export function startEmbed(app, code, params) {
         <p class="text-sm font-medium text-slate-500 dark:text-slate-400 mb-5">${text}</p>
         <button data-em="go" class="inline-flex items-center justify-center gap-2 w-full rounded-2xl py-3 font-bold bg-blue-600 text-white shadow-lg shadow-blue-200 dark:shadow-blue-900/20 active:scale-95 transition-transform">${button}</button>
       </div>`;
-    if (mode === 'start') {
+    if (mode === 'invalid') {
+      // Geen (geldige) code in de embed, bijv. nog het voorbeeld JOUWCODE: niet verbinden en duidelijk zeggen wat er mis is.
+      ov.className = 'absolute inset-0 z-10 flex items-center justify-center p-6 bg-slate-50/70 dark:bg-slate-900/70 backdrop-blur-sm';
+      ov.innerHTML = `
+      <div class="text-center max-w-sm bg-white dark:bg-slate-800 rounded-[2rem] shadow-2xl border border-slate-200/70 dark:border-slate-700 p-6">
+        <div class="inline-flex p-4 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 mb-4">${ICON.radio}</div>
+        <h2 class="text-xl font-black text-slate-900 dark:text-white mb-1">De live stand komt hier</h2>
+        <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Het scorebord is nog niet gekoppeld.</p>
+        <p class="text-xs font-medium text-slate-400 dark:text-slate-500 mt-3">Beheerder: de code <b>${esc(code || '(leeg)')}</b> in de embed klopt niet. Kopieer de embed opnieuw via 🔗 Embed op de stream-pagina.</p>
+      </div>`;
+    } else if (mode === 'start') {
       ov.className = 'absolute inset-0 z-10 flex items-center justify-center p-6 bg-slate-50/70 dark:bg-slate-900/70 backdrop-blur-sm';
       ov.innerHTML = card(ICON.radio, 'Live stand', 'Volg live hoeveel rondjes elke klas loopt.', `${ICON.play} Bekijk de live stand`);
     } else if (mode === 'timeout') {
@@ -216,6 +227,7 @@ export function startEmbed(app, code, params) {
       renderStatus();
     }, (s) => {
       if (s === 'ok') { conn = 'ok'; errorStreak = 0; renderStatus(); return; }
+      if (s === 'denied') { closeConn(); mode = 'invalid'; conn = 'idle'; renderAll(); return; } // code niet toegestaan
       errorStreak += 1;
       // Firebase weigert (bijv. te veel kijkers) of blijvende fout: niet blijven aandringen
       if (s === 'unavailable' || errorStreak >= 4) { backOff(); return; }

@@ -57,9 +57,9 @@ export function subscribe(code, onData, onStatus, { pollMs = 2000 } = {}) {
     const tick = () => {
       if (stopped) return;
       fetch(sessionUrl(code), { cache: 'no-store' })
-        .then((r) => { if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.unavailable = true; throw e; } return r.json(); })
+        .then((r) => { if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.unavailable = true; e.denied = r.status === 401; throw e; } return r.json(); })
         .then(emit)
-        .catch((e) => !stopped && onStatus(e && e.unavailable ? 'unavailable' : 'error'))
+        .catch((e) => { if (stopped) return; if (e && e.denied) { stopped = true; onStatus('denied'); return; } onStatus(e && e.unavailable ? 'unavailable' : 'error'); })
         .then(() => { if (!stopped) pollTimer = setTimeout(tick, pollMs); }, () => { if (!stopped) pollTimer = setTimeout(tick, pollMs); });
     };
     tick();
