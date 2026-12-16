@@ -3,7 +3,7 @@ import { BarChart3, CircleHelp, ArrowRightLeft, Layers, Moon, Pencil, Plus, Sear
 import StatsChart from '../components/StatsChart.jsx';
 import { cleanGoal, standings } from '../lib/standings.js';
 
-const glass = 'bg-white/75 backdrop-blur-xl dark:bg-slate-800 dark:backdrop-blur-none border border-white/50 dark:border-slate-700';
+const glass = 'bg-white/80 dark:bg-slate-800 border border-white/50 dark:border-slate-700'; // geen blur: scheelt veel op oudere laptops
 const iconBtn = 'p-3 bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 rounded-2xl hover:bg-blue-50 dark:hover:bg-slate-700 active:scale-95 transition-all border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md';
 
 export default function ManagePage({

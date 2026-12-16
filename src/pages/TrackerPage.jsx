@@ -6,7 +6,7 @@ import Leaderboard from '../components/Leaderboard.jsx';
 import CounterButton from '../components/CounterButton.jsx';
 import { goalPercent, totalLaps } from '../lib/standings.js';
 
-const glass = 'bg-white/75 backdrop-blur-xl dark:bg-slate-800 dark:backdrop-blur-none border border-white/50 dark:border-slate-700';
+const glass = 'bg-white/80 dark:bg-slate-800 border border-white/50 dark:border-slate-700'; // geen blur: scheelt veel op oudere laptops
 const label = 'uppercase text-slate-500 dark:text-slate-400 font-extrabold tracking-widest';
 // "wide" = brede schermen en liggende telefoons: zijpaneel naast de knop
 const WIDE = 'lg:flex-row landscape:flex-row';

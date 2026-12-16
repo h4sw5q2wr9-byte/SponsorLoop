@@ -5,7 +5,7 @@ export default function Modal({ open, onClose, children, dim = false, z = 'z-50'
   if (!open) return null;
   return (
     <div
-      className={`fixed inset-0 ${z} flex items-center justify-center p-4 animate-fade-in ${dim ? 'bg-slate-900/60 backdrop-blur-sm' : 'bg-slate-900/20 backdrop-blur-md'}`}
+      className={`fixed inset-0 ${z} flex items-center justify-center p-4 animate-fade-in ${dim ? 'bg-slate-900/60 backdrop-blur-sm' : 'bg-slate-900/30 backdrop-blur-sm'}`}
       onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
     >
       <div className={`bg-white dark:bg-slate-800 w-full ${className} rounded-[2rem] shadow-2xl p-6 border border-white/50 dark:border-slate-700 relative overflow-hidden max-h-[90vh] overflow-y-auto no-scrollbar animate-zoom-in`}>

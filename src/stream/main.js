@@ -111,7 +111,7 @@ function kbd(t) { return '<kbd class="font-sans px-2 py-0.5 rounded-lg bg-slate-
 
 function infoModal() {
   if (!S.info) return '';
-  return '<div data-a="info-bg" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/20 backdrop-blur-md">' +
+  return '<div data-a="info-bg" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/30 backdrop-blur-sm">' +
     '<div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur w-full max-w-sm rounded-[2rem] shadow-2xl p-6 border border-white dark:border-slate-700 max-h-[90vh] overflow-y-auto no-scrollbar">' +
     '<div class="flex justify-between items-center mb-5"><h3 class="text-xl font-black text-slate-900 dark:text-white">Zo werkt het</h3>' +
     '<button data-a="info" class="text-slate-400 p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors">' + I.x + '</button></div>' +
@@ -132,7 +132,7 @@ function embedCode() {
 }
 function embedModal() {
   if (!S.embed) return '';
-  return '<div data-a="embed-bg" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/20 backdrop-blur-md">' +
+  return '<div data-a="embed-bg" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/30 backdrop-blur-sm">' +
     '<div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] shadow-2xl p-6 border border-white dark:border-slate-700 max-h-[90vh] overflow-y-auto no-scrollbar">' +
     '<div class="flex justify-between items-center mb-4"><h3 class="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">' + I.link + ' Embed</h3>' +
     '<button data-a="embed" aria-label="Sluiten" class="text-slate-400 p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors">' + I.x + '</button></div>' +
@@ -253,8 +253,8 @@ function stageIntro() {
   var today = new Date().toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   today = today.charAt(0).toUpperCase() + today.slice(1);
   return '<section class="relative h-[100dvh] overflow-hidden bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white flex items-center justify-center">' +
-    '<div class="blob absolute -top-[15vh] -left-[10vw] w-[45vw] h-[45vw] rounded-full bg-white/10 blur-3xl"></div>' +
-    '<div class="blob absolute -bottom-[20vh] -right-[10vw] w-[50vw] h-[50vw] rounded-full bg-indigo-400/20 blur-3xl" style="animation-delay:-4s"></div>' +
+    '<div class="blob absolute -top-[15vh] -left-[10vw] w-[45vw] h-[45vw] rounded-full" style="background:radial-gradient(circle,rgba(255,255,255,.14),transparent 65%)"></div>' +
+    '<div class="blob absolute -bottom-[20vh] -right-[10vw] w-[50vw] h-[50vw] rounded-full" style="background:radial-gradient(circle,rgba(129,140,248,.28),transparent 65%);animation-delay:-4s"></div>' +
     '<div class="relative text-center px-[5vw]">' +
     '<div class="zoom-in inline-flex items-center justify-center w-[12vh] h-[12vh] rounded-[3vh] bg-white/15 border border-white/20 backdrop-blur mb-[4vh]" style="animation-delay:.1s">' + I.trophy('6vh') + '</div>' +
     '<p class="animate-slide-up uppercase tracking-[.4em] font-extrabold text-blue-100 text-[1.8vh] mb-[1.5vh]" style="animation-delay:.3s">Uitslag</p>' +

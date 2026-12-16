@@ -55,3 +55,17 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 @media (hover: hover) {
   .counter-btn:not(:disabled):hover { filter: brightness(1.05); }
 }
+
+/* Achtergrond van de tracker: kleurverlopen in plaats van bewegende blur-vlakken (veel lichter voor oudere laptops) */
+.app-bg {
+  background:
+    radial-gradient(42vw 42vw at 15% 10%, rgba(191, 219, 254, .45), transparent 70%),
+    radial-gradient(42vw 42vw at 85% 25%, rgba(199, 210, 254, .45), transparent 70%),
+    radial-gradient(50vw 50vw at 50% 95%, rgba(233, 213, 255, .45), transparent 70%);
+}
+.dark .app-bg {
+  background:
+    radial-gradient(42vw 42vw at 15% 10%, rgba(30, 58, 138, .12), transparent 70%),
+    radial-gradient(42vw 42vw at 85% 25%, rgba(49, 46, 129, .12), transparent 70%),
+    radial-gradient(50vw 50vw at 50% 95%, rgba(88, 28, 135, .12), transparent 70%);
+}
