@@ -219,7 +219,8 @@ export default function App() {
         liveCode={sync.code}
         onOpenSync={() => { setDataOpen(false); setSyncOpen(true); }}
       />
-      <LiveSyncModal open={syncOpen} onClose={() => setSyncOpen(false)} sync={sync}
+      <LiveSyncModal open={syncOpen} onClose={() => setSyncOpen(false)} sync={sync} classes={classes} goal={goal}
+        onLoadData={(list, g) => { setClasses(list); setGoal(g); setSelectedId([...list].sort(byName)[0]?.id ?? null); }}
         onReport={() => { setSyncOpen(false); setFeedback({ type: 'probleem', extra: { 'Live Sync': sync.status } }); }} />
       <FeedbackModal key={feedback ? feedback.type : 'closed'} open={!!feedback} initialType={feedback?.type} extraInfo={feedback?.extra}
         onClose={() => setFeedback(null)} />

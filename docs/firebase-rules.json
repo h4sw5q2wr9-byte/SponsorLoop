@@ -3,7 +3,7 @@
     "sessions": {
       "$code": {
         ".read": "$code.matches(/^[A-Z2-9]{5}$/)",
-        ".write": "auth != null && $code.matches(/^[A-Z2-9]{5}$/) && (!data.exists() || data.child('owner').val() === auth.uid)",
+        ".write": "auth != null && $code.matches(/^[A-Z2-9]{5}$/) && (root.child('links').child($code).exists() ? root.child('events').child(root.child('links').child($code).val()).child('active').val() === auth.uid : (!data.exists() || data.child('owner').val() === auth.uid))",
         ".validate": "newData.hasChildren(['updatedAt', 'owner'])",
         "owner": {
           ".validate": "newData.val() === auth.uid"
@@ -37,6 +37,62 @@
         "$other": {
           ".validate": false
         }
+      }
+    },
+    "events": {
+      "$key": {
+        ".read": "$key.matches(/^[a-f0-9]{32}$/)",
+        "active": {
+          ".write": "auth != null && $key.matches(/^[a-f0-9]{32}$/)",
+          ".validate": "newData.val() === auth.uid"
+        },
+        "publicCode": {
+          ".write": "auth != null && !data.exists() && root.child('events').child($key).child('active').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Z2-9]{5}$/)"
+        },
+        "createdAt": {
+          ".write": "auth != null && !data.exists() && root.child('events').child($key).child('active').val() === auth.uid",
+          ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+        },
+        "data": {
+          ".write": "auth != null && root.child('events').child($key).child('active').val() === auth.uid",
+          ".validate": "newData.hasChildren(['updatedAt'])",
+          "classes": {
+            "$i": {
+              ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['name', 'laps'])",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length <= 60"
+              },
+              "laps": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100000"
+              },
+              "color": {
+                ".validate": "newData.isString() && newData.val().length <= 9"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "schoolGoal": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "links": {
+      "$code": {
+        ".write": "auth != null && !data.exists() && $code.matches(/^[A-Z2-9]{5}$/) && newData.isString() && root.child('events').child(newData.val()).child('active').val() === auth.uid && root.child('events').child(newData.val()).child('publicCode').val() === $code && (!root.child('sessions').child($code).exists() || root.child('sessions').child($code).child('owner').val() === auth.uid)",
+        ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{32}$/)"
       }
     },
     "feedback": {

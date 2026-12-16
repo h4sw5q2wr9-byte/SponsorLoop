@@ -20,6 +20,17 @@ backup (Beheer → Data & Beheer → Exporteren). Een klassenlijst staat in [`te
 2. Ander scherm: open `stream.html` en vul de code in.
 3. Kies **Live stand** of **Onthulling**. Stoppen: Esc of het kruisje (verschijnt bij muisbeweging).
 
+### Eigen code (stand bewaard in Firebase, vaste embed-code)
+Live Sync → **Eigen code invullen** (kleine tekst onder de knoppen). Kies een geheime code van 6–24 letters/cijfers.
+- **Nieuw:** de stand van dit apparaat wordt onder die code in Firebase bewaard; de huidige Live Sync-code wordt de
+  vaste code voor stream-pagina en embed.
+- **Bestaat al** (ander apparaat): je kiest de stand uit Firebase of die van dit apparaat, en telt verder op dezelfde
+  embed-code. Het vorige apparaat ziet *"wordt nu op een ander apparaat gebruikt"* en kan niets meer veranderen.
+- Er telt altijd **één apparaat tegelijk** (het apparaat dat de code als laatste invulde). *Verder met &lt;code&gt;* neemt hem terug.
+- De stand wordt hooguit elke 10 s bewaard (`events/<sleutel>/data`). Na **Stop Sync** blijft de laatste stand zichtbaar in de embed.
+- De geheime code staat nergens openbaar: Firebase kent alleen een hash ervan (`src/lib/ownCode.js`). De embed bevat
+  alleen de openbare 5-letter-code. Eigen codes die 14 dagen niet gebruikt zijn, worden opgeruimd.
+
 Hoe het werkt (`src/hooks/useLiveSync.js`, `src/lib/liveFeed.js`):
 - Firebase Realtime Database is alleen een **doorgeefluik**; de echte gegevens blijven op het tracker-apparaat.
 - Wijzigingen worden **2 seconden gebundeld** en daarna samen verstuurd; alleen wat veranderd is (bijv. één aantal rondes).
@@ -40,7 +51,8 @@ breedte aan (telefoon en desktop). Zie ook pagina 9 van de handleiding.
   style="display:block;width:100%;max-width:900px;height:640px;margin:0 auto;border:0;border-radius:16px"></iframe>
 ```
 Opties: `&theme=dark` (donker) of `&bg=transparent` (doorzichtige achtergrond).
-**Start je een nieuwe Live Sync-code, dan moet de embed opnieuw gekopieerd en op de website bijgewerkt worden.**
+**Tip:** met een eigen code blijft de embed-code altijd hetzelfde. Zonder eigen code moet de embed na een nieuwe
+Live Sync-code opnieuw gekopieerd worden. Een ongeldige code (bijv. `JOUWCODE`) geeft *"nog niet gekoppeld"*.
 
 Voor bezoekers:
 - Eerst een **startscherm**; pas na een klik op *Bekijk de live stand* wordt verbonden (langs scrollen kost niets).
@@ -68,15 +80,18 @@ gratis 10 GB/maand).
 ### Beveiliging
 - De tracker logt **anoniem** in (Firebase Authentication → Anonymous). Alleen de tracker die een code start, kan die
   wijzigen of verwijderen; kijkers kunnen alleen lezen. De lijst met codes is niet op te vragen.
+- **Eigen code:** alleen het apparaat dat de eigen code als laatste invulde, mag de bijbehorende live stand en de
+  bewaarde stand wijzigen; de koppeling openbare code → eigen code is niet leesbaar en niet te wijzigen.
 - Regels: [`docs/firebase-rules.json`](docs/firebase-rules.json) (plakken bij Realtime Database → Rules).
 - De Web API key in `src/lib/firebase.js` is niet geheim; de beveiliging zit in de regels.
+- Regels testen op de emulator: zie de kop van [`tests/e2e/rules-emulator.mjs`](tests/e2e/rules-emulator.mjs) (56 situaties).
 
 ## Feedback en onderhoud
 - In de app (Beheer → ? → *Idee of probleem melden*, op de stream-pagina in het info-venster, en in foutmeldingen)
   kan iedereen een idee of probleem sturen. Dat komt in Firebase (`/feedback`, voor niemand leesbaar).
 - [`.github/workflows/maintenance.yml`](.github/workflows/maintenance.yml) draait **elk half uur**:
   meldingen worden **GitHub-issues** (label `idee` of `bug`) en Live Sync-codes die langer dan een dag niet actief
-  zijn worden opgeruimd. Een melding wordt pas uit Firebase verwijderd als het issue gemaakt is.
+  zijn worden opgeruimd (codes van een eigen code niet), en eigen codes die 14 dagen niet gebruikt zijn. Een melding wordt pas uit Firebase verwijderd als het issue gemaakt is.
 - Nodig: GitHub-secret `FIREBASE_SERVICE_ACCOUNT` (service-account JSON uit Firebase, **geheim**).
 - Issues in een openbare repo zijn openbaar; het formulier waarschuwt hiervoor.
 - GitHub pauzeert geplande taken na 60 dagen zonder wijzigingen: dan onder *Actions* weer aanzetten (meldingen blijven bewaard).

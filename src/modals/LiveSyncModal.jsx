@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Copy, ExternalLink, Info, Radio } from 'lucide-react';
+import { Cloud, Copy, ExternalLink, Info, Radio } from 'lucide-react';
 import Modal, { ModalHeader } from '../components/Modal.jsx';
 import { CONTACT } from '../lib/config.js';
+import OwnCodePanel from './OwnCodePanel.jsx';
 
 const btn = 'font-bold transition-all active:scale-95 flex items-center justify-center gap-2 w-full rounded-2xl py-3';
 const C = {
@@ -20,10 +21,14 @@ const STATUS = {
 
 const streamUrl = (code) => new URL(`stream.html${code ? `?code=${code}` : ''}`, location.href).href;
 
-export default function LiveSyncModal({ open, onClose, sync, onReport }) {
+const smallLink = 'w-full mt-4 text-sm font-bold text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400';
+
+export default function LiveSyncModal({ open, onClose, sync, onReport, classes, goal, onLoadData }) {
   const [info, setInfo] = useState(false);
   const [copied, setCopied] = useState(false);
-  const { code, prevCode, status, lastOkAt, start, stop } = sync;
+  const [ownOpen, setOwnOpen] = useState(false);
+  const { code, prevCode, status, lastOkAt, start, stop, own, backupAt } = sync;
+  const isOwn = !!(own && code && code === own.publicCode);
   const [chipBg, dot, label] = STATUS[status];
 
   const copy = async () => {
@@ -34,7 +39,7 @@ export default function LiveSyncModal({ open, onClose, sync, onReport }) {
   };
 
   return (
-    <Modal open={open} onClose={onClose}>
+    <Modal open={open} onClose={() => { setOwnOpen(false); onClose(); }}>
       <ModalHeader title="Live Sync" onClose={onClose}>
         <button type="button" onClick={() => setInfo(!info)} aria-label="Uitleg"
           className={`p-2 rounded-full transition-colors hover:bg-slate-100 dark:hover:bg-slate-700 ${info ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-slate-700' : 'text-slate-400'}`}>
@@ -50,14 +55,22 @@ export default function LiveSyncModal({ open, onClose, sync, onReport }) {
         </div>
       )}
 
-      {!code ? (
+      {ownOpen ? (
+        <OwnCodePanel sync={sync} classes={classes} goal={goal} onLoadData={onLoadData}
+          onDone={() => setOwnOpen(false)} onCancel={() => setOwnOpen(false)} />
+      ) : !code ? (
         <>
           <div className="flex justify-center mb-5">
             <div className="bg-blue-50 dark:bg-blue-900/30 p-4 rounded-full text-blue-600 dark:text-blue-400 animate-pulse-scale"><Radio size={28} /></div>
           </div>
           <p className="text-slate-500 dark:text-slate-400 text-center mb-6 font-medium">Laat de stand live zien op een ander scherm.</p>
           <div className="flex flex-col gap-3">
-            {prevCode ? (
+            {own ? (
+              <>
+                <button type="button" onClick={() => start(true)} className={C.primary}><Cloud size={18} /> Verder met {own.code}</button>
+                <button type="button" onClick={() => start(false)} className={C.secondary}>Zonder eigen code starten</button>
+              </>
+            ) : prevCode ? (
               <>
                 <button type="button" onClick={() => start(true)} className={C.primary}><Radio size={18} /> Verder met {prevCode}</button>
                 <button type="button" onClick={() => start(false)} className={C.secondary}>Nieuwe code</button>
@@ -67,6 +80,7 @@ export default function LiveSyncModal({ open, onClose, sync, onReport }) {
             )}
             <a href={streamUrl()} target="_blank" rel="noopener noreferrer" className={C.secondary}><ExternalLink size={18} /> Stream-pagina</a>
           </div>
+          <button type="button" onClick={() => setOwnOpen(true)} className={smallLink}>{own ? 'Andere eigen code invullen' : 'Eigen code invullen'}</button>
         </>
       ) : (
         <>
@@ -80,8 +94,13 @@ export default function LiveSyncModal({ open, onClose, sync, onReport }) {
               <span key={i} className="w-11 h-14 flex items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-2xl font-black text-slate-900 dark:text-white">{ch}</span>
             ))}
           </div>
+          {isOwn && (
+            <p className="flex items-center justify-center gap-1.5 text-xs text-center font-bold text-blue-600 dark:text-blue-400 mb-1">
+              <Cloud size={14} /> Eigen code {own.code}{backupAt ? ` · bewaard ${new Date(backupAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}` : ''}
+            </p>
+          )}
           <p className="text-xs text-center text-slate-400 dark:text-slate-500 font-medium mb-6">
-            {status === 'unavailable' ? `Live Sync is even niet beschikbaar. Tellen gaat gewoon door. Blijft dit zo? Meld het hieronder of neem contact op met ${CONTACT}.` : status === 'denied' ? 'Deze code hoort bij een ander apparaat. Stop en kies een nieuwe code.' : status === 'error' ? 'Geen verbinding, opnieuw proberen…' : `Laatste update: ${lastOkAt ? new Date(lastOkAt).toLocaleTimeString('nl-NL') : '—'}`}
+            {status === 'denied' && isOwn ? `Je eigen code wordt nu op een ander apparaat gebruikt. Hier verder? Tik op Stop Sync en daarna op Verder met ${own.code}.` : status === 'unavailable' ? `Live Sync is even niet beschikbaar. Tellen gaat gewoon door. Blijft dit zo? Meld het hieronder of neem contact op met ${CONTACT}.` : status === 'denied' ? 'Deze code hoort bij een ander apparaat. Stop en kies een nieuwe code.' : status === 'error' ? 'Geen verbinding, opnieuw proberen…' : `Laatste update: ${lastOkAt ? new Date(lastOkAt).toLocaleTimeString('nl-NL') : '—'}`}
           </p>
           {status === 'unavailable' && onReport && (
             <button type="button" onClick={onReport} className="w-full mb-3 text-sm font-bold text-orange-600 dark:text-orange-300 underline">Probleem melden</button>
@@ -91,6 +110,7 @@ export default function LiveSyncModal({ open, onClose, sync, onReport }) {
             <button type="button" onClick={copy} className={C.secondary}><Copy size={18} /> {copied ? 'Gekopieerd!' : 'Link kopiëren'}</button>
             <button type="button" onClick={stop} className={C.danger}>Stop Sync</button>
           </div>
+          {!isOwn && <button type="button" onClick={() => setOwnOpen(true)} className={smallLink}>Eigen code invullen</button>}
         </>
       )}
     </Modal>

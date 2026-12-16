@@ -2,17 +2,33 @@
 //  1. Meldingen uit de app (Firebase /feedback) omzetten in GitHub-issues en daarna uit Firebase verwijderen.
 //  2. Live Sync-codes opruimen die langer dan een dag niet actief zijn. Veilig: de echte gegevens staan
 //     op het tracker-apparaat; Firebase is alleen doorgeefluik. Een actieve tracker stuurt zo nodig alles opnieuw.
+//     Codes die bij een eigen code horen (links) blijven staan, zodat de embed de laatste stand blijft tonen.
+//  3. Eigen codes (events) die 14 dagen niet gebruikt zijn opruimen, met hun koppeling en live stand.
 import { createSign } from 'node:crypto';
 
 const DB_URL = 'https://sponsorloop-1eb58-default-rtdb.europe-west1.firebasedatabase.app';
 const MAX_PER_RUN = 10; // bescherming tegen spam
 export const MAX_AGE_MS = 24 * 60 * 60 * 1000; // codes ouder dan een dag opruimen
 
-/** Welke codes zijn verouderd? (puur, getest) */
-export function staleCodes(sessions, now = Date.now(), maxAge = MAX_AGE_MS) {
+export const EVENT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000; // eigen codes: na 14 dagen niet gebruikt opruimen
+
+/** Welke codes zijn verouderd? Codes van een eigen code (links) slaan we over. (puur, getest) */
+export function staleCodes(sessions, now = Date.now(), maxAge = MAX_AGE_MS, links = {}) {
   return Object.entries(sessions || {})
+    .filter(([code]) => !(links && links[code]))
     .filter(([, s]) => !s || typeof s !== 'object' || !(Number(s.seenAt || s.updatedAt) > now - maxAge))
     .map(([code]) => code);
+}
+
+/** Welke eigen codes zijn al lang niet gebruikt? Geeft [{ key, publicCode }]. (puur, getest) */
+export function staleEvents(events, now = Date.now(), maxAge = EVENT_MAX_AGE_MS) {
+  return Object.entries(events || {})
+    .filter(([, e]) => {
+      if (!e || typeof e !== 'object') return true;
+      const last = Math.max(Number(e.data && e.data.updatedAt) || 0, Number(e.createdAt) || 0);
+      return !(last > now - maxAge);
+    })
+    .map(([key, e]) => ({ key, publicCode: e && typeof e.publicCode === 'string' ? e.publicCode : null }));
 }
 
 const TYPES = {
@@ -92,11 +108,30 @@ async function main() {
   }
   if (items.length > MAX_PER_RUN) console.log(`${items.length - MAX_PER_RUN} melding(en) volgen bij de volgende ronde.`);
 
+  // 3. Oude eigen codes opruimen (eerst, zodat hun live stand daarna ook als oud geldt)
+  const get = async (path) => {
+    const r = await fetch(`${DB_URL}/${path}.json`, { headers: auth });
+    if (!r.ok) throw new Error(`${path} ophalen mislukt: HTTP ${r.status}`);
+    return (await r.json()) || {};
+  };
+  const links = await get('links');
+  const oldEvents = staleEvents(await get('events'));
+  if (oldEvents.length) {
+    const patch = {};
+    oldEvents.forEach(({ key, publicCode }) => {
+      patch[`events/${key}`] = null;
+      Object.keys(links).filter((c) => links[c] === key || c === publicCode).forEach((c) => {
+        patch[`links/${c}`] = null; patch[`sessions/${c}`] = null; delete links[c];
+      });
+    });
+    const del = await fetch(`${DB_URL}/.json`, { method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+    if (!del.ok) throw new Error(`Eigen codes opruimen mislukt: HTTP ${del.status}`);
+    console.log(`${oldEvents.length} eigen code(s) opgeruimd.`);
+  }
+
   // 2. Oude Live Sync-codes opruimen
-  const s = await fetch(`${DB_URL}/sessions.json`, { headers: auth });
-  if (!s.ok) throw new Error(`Codes ophalen mislukt: HTTP ${s.status}`);
-  const sessions = (await s.json()) || {};
-  const stale = staleCodes(sessions);
+  const sessions = await get('sessions');
+  const stale = staleCodes(sessions, Date.now(), MAX_AGE_MS, links);
   console.log(`${Object.keys(sessions).length} Live Sync-code(s), ${stale.length} verouderd.`);
   if (stale.length) {
     const del = await fetch(`${DB_URL}/sessions.json`, {
