@@ -83,6 +83,17 @@ The school's Samsung Frame TV showed a **blank page**: its browser is an old Chr
 - **Tijn's idea:** a start screen ("Bekijk de live stand") so there's no connection until someone clicks, a
   10-minute time-out with "Opnieuw verbinden", and messages that explain *why* something doesn't work.
 
+### Phase 7b: During the event week (Dec 2026)
+- **Faster on older laptops:** the moving, blurred background and frosted-glass cards were replaced by a still
+  colour gradient (same look). With a 6× slowed CPU: idle 13 → 55 fps, tapping 13 → 24 fps.
+- **Update recovery:** after a new version, a page that was still open could miss an old file ("Importing a module
+  script failed"). It now reloads itself once and Live Sync continues; *Opnieuw proberen* really reloads.
+- **Embed message:** an invalid code (the placeholder `JOUWCODE` on the Glazen Huis site) showed "too busy";
+  it now says the scoreboard isn't linked yet.
+- **Own code (Tijn's idea):** a secret code of your own keeps the standings in Firebase and gives the embed a fixed
+  code. Another device enters the same code and carries on; one device counts at a time. Tested with 56 rule
+  checks (emulator and real Firebase) and 18 app checks with two devices.
+
 ### Phase 8: Documentation
 - A 9-page Dutch **PDF handbook** with screenshots, a quick start, a checklist for the day, troubleshooting and the embed.
 - A **README** for developers, with a settings table.
