@@ -3,6 +3,7 @@ import { subscribe } from '../lib/liveFeed.js';
 import { startEmbed } from './embed.js';
 import { collectInfo, submitFeedback } from '../lib/feedback.js';
 import { standings } from '../lib/standings.js';
+import { keepAwake } from '../lib/wakeLock.js';
 
 
 // Volledig scherm, ook voor oudere browsers (webkit-varianten, bijv. Samsung-tv)
@@ -629,6 +630,8 @@ app.addEventListener('click', function (e) {
 setInterval(function () { if (S.view === 'preview' && S.data) render(); }, 15000);
 
 // ---------- start ----------
+// Op het grote scherm (niet in de embed op een website) blijft het scherm aan
+if (params.get('view') !== 'embed') keepAwake();
 if (S.code && params.get('view') === 'embed') { startEmbed(app, S.code, params); }
 else if (S.code && S.obs) { startLive(); startFeed(); }
 else if (S.code) { S.view = 'preview'; render(); startFeed(); }

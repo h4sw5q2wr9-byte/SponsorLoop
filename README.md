@@ -41,6 +41,10 @@ In de tracker: Live Sync → **Code invullen** (kleine tekst onder de knoppen). 
 - Een code invullen kan alleen als hij in Beheer is gemaakt. Firebase bewaart een hash als sleutel
   (`src/lib/ownCode.js`); de lijst met codes is alleen voor de beheerder leesbaar.
 
+**Scherm blijft aan:** zolang Live Sync aan staat blijft het scherm van het tel-apparaat aan, en ook de stream-pagina
+houdt het scherm aan (Screen Wake Lock, `src/lib/wakeLock.js`). Stop Sync of sluiten geeft het weer vrij. De embed op
+een website doet dit niet. Browsers die dit niet kennen, merken er niets van.
+
 Hoe het werkt (`src/hooks/useLiveSync.js`, `src/lib/liveFeed.js`):
 - Firebase Realtime Database is alleen een **doorgeefluik**; de echte gegevens blijven op het tracker-apparaat.
 - Wijzigingen worden **2 seconden gebundeld** en daarna samen verstuurd; alleen wat veranderd is (bijv. één aantal rondes).

@@ -13,6 +13,7 @@ import { DataModal, StatusOverlay } from './modals/DataModals.jsx';
 import LiveSyncModal from './modals/LiveSyncModal.jsx';
 import FeedbackModal from './modals/FeedbackModal.jsx';
 import { useLiveSync } from './hooks/useLiveSync.js';
+import { keepAwake } from './lib/wakeLock.js';
 import { colorAt } from './lib/colors.js';
 import { backupFilename, downloadJson, parseBackup, toBackup } from './lib/backup.js';
 import { KEYS, loadClasses, loadGoal, loadTheme, read, write } from './lib/storage.js';
@@ -53,6 +54,9 @@ export default function App() {
   const fileInput = useRef(null);
 
   const sync = useLiveSync(classes, goal);
+
+  // Scherm blijft aan zolang Live Sync aan staat (anders valt het tel-apparaat in slaap en stopt de stand)
+  useEffect(() => (sync.code ? keepAwake() : undefined), [sync.code]);
 
   // ---------- opslaan ----------
   useEffect(() => { write(KEYS.classes, JSON.stringify(classes)); }, [classes]);
